@@ -132,6 +132,16 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' "$RUNNER_TEMP/forest-deckbuilder-render.log"; then exit 1; fi
           xvfb-run -a -s "-screen 0 1080x2200x24" "$GODOT_CHECK" --path . --rendering-method gl_compatibility --audio-driver Dummy --script tests/battle_result_render_test.gd -- --output="$RUNNER_TEMP/battle-result" 2>&1 | tee "$RUNNER_TEMP/battle-result-render.log"
           if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' "$RUNNER_TEMP/battle-result-render.log"; then exit 1; fi
+          xvfb-run -a -s "-screen 0 1080x2200x24" "$GODOT_CHECK" --path . --rendering-method gl_compatibility --audio-driver Dummy --script tests/expedition_render_test.gd -- --output="$RUNNER_TEMP/expedition" 2>&1 | tee "$RUNNER_TEMP/expedition-render.log"
+          if grep -E 'SCRIPT ERROR|Parse Error|Compile Error|^ERROR:' "$RUNNER_TEMP/expedition-render.log"; then exit 1; fi
+
+      - name: Upload real Godot expedition captures
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nexo-expedition-01-captures
+          path: ${{ runner.temp }}/expedition/*.png
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload real Godot pilot captures
         uses: actions/upload-artifact@v4
