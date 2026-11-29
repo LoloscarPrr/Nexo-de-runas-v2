@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Capture actual GL-composited expedition screens, not independent mockups.
-const Main = preload("res://scripts/main.gd")
+const MainScene = preload("res://scenes/main.tscn")
 const Repository = preload("res://scripts/infrastructure/persistence/json_save_repository.gd")
 const Session = preload("res://scripts/application/campaign/canonical_expedition_session.gd")
 
@@ -17,7 +17,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output_directory))
 	var repo = Repository.new("user://test_expedition_render_v1")
 	repo.delete(Session.SAVE_SLOT)
-	app = Main.new()
+	app = MainScene.instantiate()
 	app.deck_repository = repo
 	root.add_child(app)
 	_run.call_deferred()
