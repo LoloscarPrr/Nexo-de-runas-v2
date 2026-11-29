@@ -103,6 +103,8 @@ jobs:
           run_godot_test tests/vertical_battle_presentation_test.gd
           run_godot_test tests/visual_pilot_three_cards_test.gd
           run_godot_test tests/consolidation_00_test.gd
+          run_godot_test tests/expedition_session_test.gd
+          run_godot_test tests/expedition_navigation_test.gd
           run_godot_test tests/portrait_main_menu_test.gd
           run_godot_test tests/forest_collection_test.gd
           run_godot_test tests/forest_deck_editor_test.gd
