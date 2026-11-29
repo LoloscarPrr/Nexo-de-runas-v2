@@ -267,7 +267,7 @@ func _open_expedition() -> void:
 	_show(campaign_screen)
 
 func _refresh_expedition(notice: String = "") -> void:
-	campaign_screen.show_state(expedition_session.snapshot(), expedition_session.routes(), notice)
+	campaign_screen.show_state(expedition_session.snapshot(), expedition_session.routes(), expedition_session.reward_info(), notice)
 
 func _begin_expedition_run(domain: String) -> void:
 	var deck: Array[String] = deck_editor.deck_for_battle() if domain == "forest" else []
