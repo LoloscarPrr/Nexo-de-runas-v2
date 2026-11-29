@@ -95,7 +95,7 @@ func _render() -> void:
 			_content.add_child(_label("TRAMO %d DE 2" % (int(_state.get("stage", 0)) + 1), 32, GOLD))
 			_content.add_child(_label("Elige el siguiente sendero. Cada ruta propone un rival distinto.", 23, INK))
 			for route in _routes:
-				var enemy_name := DOMAIN_NAMES.get(str(route.get("enemy_domain", "")), "RIVAL")
+				var enemy_name: String = str(DOMAIN_NAMES.get(str(route.get("enemy_domain", "")), "RIVAL"))
 				var choice := _button("%s\nRIVAL: %s" % [route.get("label", "SENDERO"), enemy_name])
 				choice.pressed.connect(_request_route.bind(str(route.get("id", ""))))
 				_content.add_child(choice)
