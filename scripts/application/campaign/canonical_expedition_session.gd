@@ -50,6 +50,25 @@ func routes() -> Array[Dictionary]:
 		options.append(option.duplicate(true))
 	return options
 
+## Read-only presentation DTO. The view never imports Domain definitions.
+func reward_info() -> Dictionary:
+	if not has_run() or str(_state.get("phase", "")) != PHASE_REWARD:
+		return {}
+	var replacement: Dictionary = Catalog.find_by_id(str(_state.get("replacement_id", "")))
+	var options: Array[Dictionary] = []
+	for card_id in Array(_state.get("reward_ids", [])):
+		var card: Dictionary = Catalog.find_by_id(str(card_id))
+		if card.is_empty():
+			continue
+		options.append({
+			"id": str(card.get("id", "")),
+			"name": str(card.get("name", "")),
+			"cost": int(card.get("cost", 0)),
+			"attack": int(card.get("attack", 0)),
+			"health": int(card.get("health", 0))
+		})
+	return {"replacement_name": str(replacement.get("name", "")), "choices": options}
+
 func new_run(domain: String, requested_deck: Array[String] = []) -> Dictionary:
 	if not DOMAINS.has(domain):
 		return _error("Dominio desconocido.")
