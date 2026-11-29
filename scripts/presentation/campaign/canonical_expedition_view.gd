@@ -8,7 +8,6 @@ signal reward_selected(card_id: String)
 signal resume_requested
 signal exit_requested
 
-const Catalog = preload("res://scripts/domain/canonical_card_catalog.gd")
 const Backdrop = preload("res://scripts/presentation/battle/vertical_battle_backdrop.gd")
 const INK := Color("ead7a3")
 const GOLD := Color("d8a84c")
@@ -21,6 +20,7 @@ const DOMAIN_NAMES := {
 var _content: VBoxContainer
 var _state: Dictionary = {}
 var _routes: Array[Dictionary] = []
+var _reward_info: Dictionary = {}
 var _notice := ""
 
 func _ready() -> void:
@@ -64,9 +64,10 @@ func _ready() -> void:
 	column.add_child(back)
 	_render()
 
-func show_state(state: Dictionary, route_options: Array[Dictionary] = [], notice: String = "") -> void:
+func show_state(state: Dictionary, route_options: Array[Dictionary] = [], reward_info: Dictionary = {}, notice: String = "") -> void:
 	_state = state.duplicate(true)
 	_routes = route_options.duplicate(true)
+	_reward_info = reward_info.duplicate(true)
 	_notice = notice
 	if is_node_ready():
 		_render()
@@ -107,14 +108,10 @@ func _render() -> void:
 			_content.add_child(resume)
 		"reward":
 			_content.add_child(_label("RECOMPENSA DEL NEXO", 32, GOLD))
-			var replaced := Catalog.find_by_id(str(_state.get("replacement_id", "")))
-			_content.add_child(_label("Elige una carta para reemplazar a %s. Tu mazo seguirá teniendo 20 cartas." % replaced.get("name", "UNA CARTA"), 23, INK))
-			for card_id in Array(_state.get("reward_ids", [])):
-				var data := Catalog.find_by_id(str(card_id))
-				if data.is_empty():
-					continue
+			_content.add_child(_label("Elige una carta para reemplazar a %s. Tu mazo seguirá teniendo 20 cartas." % str(_reward_info.get("replacement_name", "UNA CARTA")), 23, INK))
+			for data in Array(_reward_info.get("choices", [])):
 				var reward := _button("%s\nCOSTE %d · ATQ %d · SAL %d" % [data.get("name", ""), data.get("cost", 0), data.get("attack", 0), data.get("health", 0)])
-				reward.pressed.connect(_request_reward.bind(str(card_id)))
+				reward.pressed.connect(_request_reward.bind(str(data.get("id", ""))))
 				_content.add_child(reward)
 		"defeat":
 			_content.add_child(_label("EL NEXO HA CAÍDO", 33, Color("d67857")))
