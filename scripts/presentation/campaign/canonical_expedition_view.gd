@@ -44,17 +44,22 @@ func _ready() -> void:
 		safe.add_theme_constant_override("margin_" + side, 24)
 	add_child(safe)
 	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 12)
 	safe.add_child(column)
 	column.add_child(_label("✦ NEXO DE RUNAS ✦", 27, GOLD))
 	column.add_child(_label("EXPEDICIÓN", 42, INK))
 	var scroll := ScrollContainer.new()
 	scroll.name = "ExpeditionScroll"
+	scroll.custom_minimum_size.y = 660
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
 	_content = VBoxContainer.new()
 	_content.name = "ExpeditionContent"
+	_content.custom_minimum_size.x = 700
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override("separation", 18)
 	scroll.add_child(_content)
