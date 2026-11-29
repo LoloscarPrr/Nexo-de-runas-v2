@@ -4,7 +4,8 @@ extends Control
 ## El menú y la batalla usan una composición móvil vertical; la Presentation no
 ## decide reglas de juego y sólo conecta navegación con las pantallas existentes.
 
-const CampaignViewScript = preload("res://scripts/ui/mockup_campaign_view.gd")
+const ExpeditionViewScript = preload("res://scripts/presentation/campaign/canonical_expedition_view.gd")
+const ExpeditionSessionScript = preload("res://scripts/application/campaign/canonical_expedition_session.gd")
 const CanonicalBattleViewScript = preload("res://scripts/presentation/battle/vertical_battle_view_faithful.gd")
 const MenuBackdropScript = preload("res://scripts/ui/canonical_main_menu_backdrop.gd")
 const CollectionViewScript = preload("res://scripts/presentation/collection/forest_collection_view.gd")
@@ -28,12 +29,15 @@ var deck_repository: SaveRepositoryPort
 var deck_editor: DeckEditorScript
 var menu_status: Label
 var status_tween: Tween
+var expedition_session
+var _expedition_active := false
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
 	if deck_repository == null:
 		deck_repository = SaveRepositoryScript.new()
 	deck_editor = DeckEditorScript.new(deck_repository)
+	expedition_session = ExpeditionSessionScript.new(deck_repository)
 	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	_build_background()
 	_build_menu()
@@ -66,15 +70,19 @@ func _build_background() -> void:
 	add_child(background)
 
 func _build_campaign() -> void:
-	campaign_screen = CampaignViewScript.new()
+	campaign_screen = ExpeditionViewScript.new()
 	campaign_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	campaign_screen.connect("exit_requested", _return_to_menu)
+	campaign_screen.exit_requested.connect(_return_to_menu)
+	campaign_screen.begin_run_requested.connect(_begin_expedition_run)
+	campaign_screen.route_selected.connect(_choose_expedition_route)
+	campaign_screen.reward_selected.connect(_claim_expedition_reward)
+	campaign_screen.resume_requested.connect(_resume_expedition_battle)
 	add_child(campaign_screen)
 
 func _build_canonical_battle() -> void:
 	battle_screen = CanonicalBattleViewScript.new()
 	battle_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	battle_screen.connect("exit_requested", _return_to_menu)
+	battle_screen.connect("exit_requested", _on_battle_exit)
 	add_child(battle_screen)
 
 func _build_collection() -> void:
@@ -189,6 +197,12 @@ func _build_menu() -> void:
 	pilot.pressed.connect(_start_visual_pilot_battle)
 	root.add_child(pilot)
 
+	var expedition := _menu_button("EXPEDICIÓN", "Mapa · Recompensas · Progreso")
+	expedition.name = "MainExpeditionButton"
+	expedition.custom_minimum_size = Vector2(0, 72)
+	expedition.pressed.connect(_open_expedition)
+	root.add_child(expedition)
+
 	var grid := GridContainer.new()
 	grid.name = "MainMenuGrid"
 	grid.columns = 2
@@ -236,14 +250,70 @@ func _build_menu() -> void:
 	root.add_child(lower_scene_space)
 
 func _start_canonical_battle() -> void:
+	_expedition_active = false
 	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	battle_screen.start_battle("forest", deck_editor.deck_for_battle())
 	_show(battle_screen)
 
 func _start_visual_pilot_battle() -> void:
+	_expedition_active = false
 	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
 	battle_screen.start_visual_pilot_battle()
 	_show(battle_screen)
+
+func _open_expedition() -> void:
+	_expedition_active = false
+	_refresh_expedition(expedition_session.load_notice)
+	_show(campaign_screen)
+
+func _refresh_expedition(notice: String = "") -> void:
+	campaign_screen.show_state(expedition_session.snapshot(), expedition_session.routes(), notice)
+
+func _begin_expedition_run(domain: String) -> void:
+	var deck: Array[String] = deck_editor.deck_for_battle() if domain == "forest" else []
+	var result: Dictionary = expedition_session.new_run(domain, deck)
+	_refresh_expedition(str(result.get("message", "")))
+
+func _choose_expedition_route(route_id: String) -> void:
+	var result: Dictionary = expedition_session.begin_battle(route_id)
+	if bool(result.get("ok", false)):
+		_launch_expedition_battle()
+	else:
+		_refresh_expedition(str(result.get("message", "")))
+
+func _resume_expedition_battle() -> void:
+	var result: Dictionary = expedition_session.resume_pending_battle()
+	if bool(result.get("ok", false)):
+		_launch_expedition_battle()
+	else:
+		_refresh_expedition(str(result.get("message", "")))
+
+func _launch_expedition_battle() -> void:
+	var state: Dictionary = expedition_session.snapshot()
+	if str(state.get("phase", "")) != ExpeditionSessionScript.PHASE_BATTLE:
+		return
+	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
+	_expedition_active = true
+	battle_screen.start_expedition_battle(str(state.get("domain", "forest")), expedition_session.battle_deck(), str(state.get("enemy_domain", "forest")))
+	_show(battle_screen)
+
+func _claim_expedition_reward(card_id: String) -> void:
+	var result: Dictionary = expedition_session.claim_reward(card_id)
+	_refresh_expedition(str(result.get("message", "")))
+
+func _on_battle_exit() -> void:
+	if not _expedition_active:
+		_return_to_menu()
+		return
+	_expedition_active = false
+	var state: Dictionary = battle_screen.current_snapshot()
+	var result_name := str(state.get("result", "ongoing"))
+	var message := "Encuentro pendiente. Puedes reiniciarlo desde el mapa."
+	if ["victory", "defeat"].has(result_name):
+		var result: Dictionary = expedition_session.finish_battle(result_name)
+		message = str(result.get("message", ""))
+	_refresh_expedition(message)
+	_show(campaign_screen)
 
 func _return_to_menu() -> void:
 	DisplayServer.screen_set_orientation(DisplayServer.SCREEN_PORTRAIT)
