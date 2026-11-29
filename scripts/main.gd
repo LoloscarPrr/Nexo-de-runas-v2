@@ -78,6 +78,8 @@ func _build_campaign() -> void:
 	campaign_screen.reward_selected.connect(_claim_expedition_reward)
 	campaign_screen.resume_requested.connect(_resume_expedition_battle)
 	add_child(campaign_screen)
+	# Resolve fullscreen anchors only after attaching to the live Main Control.
+	campaign_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 func _build_canonical_battle() -> void:
 	battle_screen = CanonicalBattleViewScript.new()
