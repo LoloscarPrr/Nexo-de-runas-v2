@@ -65,13 +65,36 @@ func _build_view() -> void:
 
 func start_battle(domain: String = "forest", player_deck: Array[String] = []) -> void:
 	_reset_result_navigation()
+	var rematch: Button = result_screen.find_child("ResultRematch", true, false) as Button
+	if rematch != null:
+		rematch.show()
 	card_detail.hide_detail()
 	battle_menu.hide()
 	_hand_scroll.scroll_horizontal = 0
 	super.start_battle(domain, player_deck)
 
+## Independent canonical expedition encounter. Keeps the existing Vs CPU and pilot behavior.
+func start_expedition_battle(domain: String, player_deck: Array[String], enemy_domain: String) -> void:
+	_reset_result_navigation()
+	card_detail.hide_detail()
+	battle_menu.hide()
+	_hand_scroll.scroll_horizontal = 0
+	if session == null:
+		session = SessionScript.new()
+	selected_hand_index = -1
+	_snapshot = session.start_vs_cpu(domain, player_deck, enemy_domain)
+	var rematch: Button = result_screen.find_child("ResultRematch", true, false) as Button
+	if rematch != null:
+		rematch.hide()
+	_render()
+	status_label.text = "EXPEDICIÓN · Mantén pulsada una carta para ampliarla."
+	visible = true
+
 func start_visual_pilot_battle() -> void:
 	_reset_result_navigation()
+	var rematch: Button = result_screen.find_child("ResultRematch", true, false) as Button
+	if rematch != null:
+		rematch.show()
 	card_detail.hide_detail()
 	battle_menu.hide()
 	_hand_scroll.scroll_horizontal = 0
